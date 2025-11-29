@@ -37,6 +37,11 @@
 // IR receiver codes
 #define IR_1    0xA2
 #define IR_0    0x98
+#define IR_UP   0x18
+#define IR_LEFT 0x10
+#define IR_OK   0x38
+#define IR_RIGHT 0x5A
+#define IR_DOWN 0x4A
 
 // Libraries
 #include <NecDecoder.h>
@@ -45,7 +50,7 @@
 enum ProgramStatus {
   READY,
   RUN,
-  STOP,
+  SHUTDOWN,
 };
 
 enum FloorStatus {
@@ -60,6 +65,8 @@ enum MoveStatus
   FAST_FORWARD,
   BACKWARD_RIGTH,
   BACKWARD_LEFT,
+  BACKWARD,
+  STOP,
   TURN_RIGHT,
   TURN_LEFT,
 };
@@ -123,10 +130,10 @@ void loop() {
 
   if (program_status == ProgramStatus::RUN)
   {
-    update_global_variables();
-    update_move_status_1();
+    //update_global_variables();
+    //update_move_status_1();
     adjust_movement();
-  } else if (program_status == ProgramStatus::STOP)
+  } else if (program_status == ProgramStatus::SHUTDOWN)
   {
     stop_robot();
   }
@@ -198,15 +205,21 @@ void ir_loop()
         Serial.println("Pressed 0");
         if (program_status == ProgramStatus::RUN)
         {
-          program_status = ProgramStatus::STOP;
+          program_status = ProgramStatus::SHUTDOWN;
           Serial.println("program_status: change to STOP");
         }
         break;
+
+      case IR_UP: Serial.println("Pressed up"); set_move_status(MoveStatus::FORWARD); break;
+      case IR_LEFT: Serial.println("Pressed left"); set_move_status(MoveStatus::TURN_LEFT); break;
+      case IR_OK: Serial.println("Pressed ok"); set_move_status(MoveStatus::STOP); break;
+      case IR_RIGHT: Serial.println("Pressed right");set_move_status(MoveStatus::TURN_RIGHT); break;
+      case IR_DOWN: Serial.println("Pressed down");set_move_status(MoveStatus::BACKWARD); break;
     }
   }
 }
 
-void adjust_movement()
+void  nbadjust_movement()
 {
   switch (move_status)
   {
@@ -228,6 +241,16 @@ void adjust_movement()
   case MoveStatus::BACKWARD_LEFT:
     motor_right.setSpeed(-1 * HALF_SPEED);
     motor_left.setSpeed(-1 * HALF_SPEED);
+    break;
+
+  case MoveStatus::BACKWARD:
+    motor_right.setSpeed(-1 * HALF_SPEED);
+    motor_left.setSpeed(-1 * HALF_SPEED);
+    break;
+
+  case MoveStatus::STOP:
+    motor_right.brake();
+    motor_left.brake();
     break;
 
   case MoveStatus::TURN_RIGHT:
